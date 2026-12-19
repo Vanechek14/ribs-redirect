@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Открыть в 闲鱼</title>
+<style>
+  :root { --bg:#fff; --fg:#111; --accent:#ffcf1a; --accent-fg:#111; --muted:#6b6b6b; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111; --fg:#f2f2f2; --muted:#9a9a9a; } }
+  html, body { height:100%; }
+  body { margin:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+         padding:24px; box-sizing:border-box; background:var(--bg); color:var(--fg); text-align:center;
+         font:16px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; }
+  a.btn { display:block; width:100%; max-width:320px; padding:16px; border-radius:14px; text-decoration:none;
+          font-weight:600; box-sizing:border-box; background:var(--accent); color:var(--accent-fg); }
+  a.alt { background:transparent; color:var(--fg); border:1px solid var(--muted); font-weight:500; }
+  a.small { color:var(--muted); font-size:14px; }
+  p { color:var(--muted); font-size:14px; margin:0; max-width:320px; }
+</style>
+</head>
+<body>
+  <a id="app" class="btn" href="#">📱 Открыть в приложении</a>
+  <a id="web" class="btn alt" href="#">🌐 Веб-версия</a>
+  <a id="alt" class="small" href="#">Не открылось? Другой формат ссылки</a>
+  <p id="hint">Если приложение не открылось, откройте эту страницу в Safari («⋯» → Открыть в Safari).</p>
+
+<script>
+(function () {
+  // TUNE: схемы iOS-приложения 闲鱼. {id} — ID объявления. Проверьте на iPhone: вставьте схему с реальным id
+  // в адресную строку Safari — должно предложить открыть 闲鱼.
+  var SCHEME     = "fleamarket://item?id={id}";
+  var SCHEME_ALT = "fleamarket://awesome_detail?itemId={id}";
+  var WEB        = "https://www.goofish.com/item?id={id}";
+  var FALLBACK_MS = 1500;                      // через сколько мс уйти на веб-версию, если приложение не открылось
+
+  var $ = function (i) { return document.getElementById(i); };
+  var id = new URLSearchParams(location.search).get("id") || "";
+  if (!/^\d{5,25}$/.test(id)) {                // только цифры: защита от подстановки произвольных ссылок
+    $("hint").textContent = "Некорректный ID объявления.";
+    return;
+  }
+  var fill = function (t) { return t.replace("{id}", id); };
+  var app = fill(SCHEME), alt = fill(SCHEME_ALT), web = fill(WEB);
+  $("app").href = app; $("alt").href = alt; $("web").href = web;
+
+  var isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+                 (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);   // iPadOS
+  if (!isMobile) { location.replace(web); return; }                                    // ПК/Mac -> сразу веб
+
+  var timer = null;
+  function cancel() { if (timer) { clearTimeout(timer); timer = null; } }
+  // приложение открылось -> страница уходит в фон -> отменяем переход на веб
+  document.addEventListener("visibilitychange", function () { if (document.hidden) cancel(); });
+  window.addEventListener("pagehide", cancel);
+  window.addEventListener("blur", cancel);
+  ["app", "alt", "web"].forEach(function (k) { $(k).addEventListener("click", cancel); });  // ручной выбор
+
+  location.href = app;                                                                   // сразу пробуем приложение
+  timer = setTimeout(function () { location.replace(web); }, FALLBACK_MS);               // иначе веб-версия
+})();
+</script>
+</body>
+</html>
